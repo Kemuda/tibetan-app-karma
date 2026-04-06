@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>藏语召唤训练</title>
+  <style>
+    @font-face {
+      font-family: 'Noto Serif Tibetan';
+      font-style: normal; font-weight: 400; font-display: block;
+      src: url('fonts/noto-serif-tibetan-tibetan-400-normal.woff2') format('woff2');
+      unicode-range: U+0F00-0FFF, U+25CC;
+    }
+    @font-face {
+      font-family: 'Noto Serif Tibetan';
+      font-style: normal; font-weight: 600; font-display: block;
+      src: url('fonts/noto-serif-tibetan-tibetan-600-normal.woff2') format('woff2');
+      unicode-range: U+0F00-0FFF, U+25CC;
+    }
+    @font-face {
+      font-family: 'Noto Serif Tibetan';
+      font-style: normal; font-weight: 700; font-display: block;
+      src: url('fonts/noto-serif-tibetan-tibetan-700-normal.woff2') format('woff2');
+      unicode-range: U+0F00-0FFF, U+25CC;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d2e; --surface2: #242740;
+      --border: #2e3350; --text: #e8eaf6; --text-dim: #8891b0;
+      --accent: #7c6af7; --accent2: #4fc3f7; --gold: #f0c060;
+      --green: #4caf7d; --yellow: #f0c060; --red: #e05c5c;
+      --radius: 16px;
+      --font-tib: 'Noto Serif Tibetan', 'Jomolhari', serif;
+      --font-cn: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-cn); font-size: 16px; line-height: 1.6; }
+    #app { display: flex; flex-direction: column; min-height: 100vh; max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+    /* HEADER */
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 16px; border-bottom: 1px solid var(--border); }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text-dim); cursor: pointer; padding: 7px 12px; font-size: 13px; font-family: var(--font-cn); transition: background .15s; }
+    .btn-back:hover { background: var(--border); }
+    .header-title { font-size: 15px; font-weight: 500; color: var(--text-dim); }
+    .header-lesson { font-size: 18px; font-weight: 700; color: var(--text); }
+    .btn-review-header { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--accent); cursor: pointer; padding: 8px 14px; font-size: 13px; font-family: var(--font-cn); transition: background .15s; }
+    .btn-review-header:hover { background: var(--border); }
+    .btn-audio { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--accent2); cursor: pointer; padding: 8px 14px; font-size: 13px; font-family: var(--font-cn); display: flex; align-items: center; gap: 6px; transition: background .15s; }
+    .btn-audio:hover { background: var(--border); }
+    .btn-audio.playing { color: var(--gold); }
+
+    /* SCREENS */
+    .screen { display: none; flex-direction: column; flex: 1; padding: 24px 0; }
+    .screen.active { display: flex; }
+
+    /* HOME SCREEN */
+    .home-hero { text-align: center; padding: 28px 0 20px; }
+    .home-hero h1 { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .home-hero p { font-size: 13px; color: var(--text-dim); }
+    .lesson-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 16px; }
+    .lesson-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; cursor: pointer; transition: all .15s; user-select: none;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .lesson-card:hover { border-color: var(--accent); background: var(--surface2); }
+    .lesson-card-num { font-size: 13px; font-weight: 700; color: var(--accent); min-width: 28px; text-align: center; }
+    .lesson-card-body { flex: 1; }
+    .lesson-card-title { font-size: 16px; font-weight: 600; color: var(--text); }
+    .lesson-card-tib { font-family: var(--font-tib); font-size: 22px; line-height: 2; color: var(--gold); display: block; text-rendering: optimizeLegibility; }
+    .lesson-progress-bar { height: 4px; background: var(--border); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+    .lesson-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width .5s ease; }
+    .lesson-card-stats { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+    .lesson-card-arrow { color: var(--text-dim); font-size: 18px; }
+
+    /* LESSON SCREEN (mode selector) */
+    .lesson-hero { text-align: center; padding: 28px 0 20px; }
+    .lesson-hero .tib { font-family: var(--font-tib); font-size: 44px; line-height: 2.2; color: var(--gold); display: block; text-rendering: optimizeLegibility; }
+    .lesson-hero .cn { font-size: 18px; color: var(--text-dim); }
+    .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+    .mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 14px; cursor: pointer; text-align: center; transition: all .15s; user-select: none; }
+    .mode-card:hover { border-color: var(--accent); background: var(--surface2); }
+    .mode-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .mode-card .icon { font-size: 26px; margin-bottom: 6px; }
+    .mode-card .label { font-size: 15px; font-weight: 600; }
+    .mode-card .desc { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+    .mode-card .count { display: inline-block; margin-top: 6px; background: var(--surface2); border-radius: 20px; padding: 2px 10px; font-size: 11px; color: var(--accent); }
+    .mode-row3 { grid-template-columns: 1fr 1fr 1fr; margin-top: 0; }
+    .timer-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 10px 0; }
+    .timer-row label { font-size: 13px; color: var(--text-dim); display: block; margin-bottom: 8px; }
+    .timer-btns { display: flex; gap: 8px; }
+    .timer-btn { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); cursor: pointer; padding: 8px; font-size: 13px; font-family: var(--font-cn); transition: all .15s; }
+    .timer-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-start { width: 100%; background: linear-gradient(135deg, var(--accent), #9c7fff); border: none; border-radius: var(--radius); color: #fff; cursor: pointer; padding: 16px; font-size: 17px; font-weight: 600; font-family: var(--font-cn); margin-top: 8px; letter-spacing: .5px; transition: opacity .15s; }
+    .btn-start:hover { opacity: .9; }
+
+    /* SESSION SCREEN */
+    .progress-bar { height: 4px; background: var(--border); border-radius: 4px; margin-bottom: 18px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width .4s ease; }
+    .session-stats { display: flex; gap: 16px; margin-bottom: 18px; font-size: 13px; color: var(--text-dim); }
+    .session-stats span { display: flex; align-items: center; gap: 4px; }
+    .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-green { background: var(--green); } .dot-yellow { background: var(--yellow); } .dot-red { background: var(--red); } .dot-accent { background: var(--accent); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 22px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 260px; position: relative; }
+    .card-mode-badge { position: absolute; top: 14px; left: 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); background: rgba(124,106,247,.15); padding: 3px 8px; border-radius: 6px; }
+    .card-new-badge { position: absolute; top: 14px; left: 14px; font-size: 11px; font-weight: 600; color: var(--accent2); background: rgba(79,195,247,.15); padding: 3px 8px; border-radius: 6px; }
+    .card-review-badge { position: absolute; top: 14px; left: 14px; font-size: 11px; font-weight: 600; color: var(--red); background: rgba(224,92,92,.15); padding: 3px 8px; border-radius: 6px; }
+    .card-index { position: absolute; top: 14px; right: 14px; font-size: 12px; color: var(--text-dim); }
+    .prompt-label { font-size: 12px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+    .prompt-text { font-size: 26px; font-weight: 500; color: var(--text); line-height: 1.4; margin-bottom: 8px; }
+    .prompt-hint { font-size: 13px; color: var(--text-dim); font-style: italic; }
+    .timer-container { width: 100%; margin: 20px 0 14px; }
+    .timer-track { height: 6px; background: var(--border); border-radius: 6px; overflow: hidden; }
+    .timer-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 6px; transition: width .1s linear; }
+    .timer-fill.urgent { background: linear-gradient(90deg, var(--yellow), var(--red)); }
+    .timer-label { text-align: center; font-size: 20px; font-weight: 700; color: var(--accent2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .timer-label.urgent { color: var(--red); }
+    .tap-hint { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+    .answer-area { width: 100%; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--border); text-align: center; }
+    .answer-tib { font-family: var(--font-tib); font-size: 40px; line-height: 2.2; color: var(--gold); margin-bottom: 8px; font-feature-settings: 'calt' 1, 'liga' 1, 'kern' 1; text-rendering: optimizeLegibility; }
+    .tib-inline { font-family: var(--font-tib); font-size: 1.15em; line-height: 2.0; color: var(--gold); font-feature-settings: 'calt' 1, 'liga' 1, 'kern' 1; text-rendering: optimizeLegibility; }
+    .answer-cn { font-size: 14px; color: var(--text-dim); }
+    .hidden { display: none !important; }
+    .eval-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; width: 100%; }
+    .eval-btn { padding: 13px 8px; border-radius: 12px; border: 1.5px solid; cursor: pointer; font-size: 14px; font-weight: 600; font-family: var(--font-cn); transition: all .15s; user-select: none; }
+    .eval-btn:hover { transform: translateY(-2px); }
+    .eval-btn-got { border-color: var(--green); color: var(--green); background: rgba(76,175,125,.08); }
+    .eval-btn-got:hover { background: rgba(76,175,125,.2); }
+    .eval-btn-fuzzy { border-color: var(--yellow); color: var(--yellow); background: rgba(240,192,96,.08); }
+    .eval-btn-fuzzy:hover { background: rgba(240,192,96,.2); }
+    .eval-btn-miss { border-color: var(--red); color: var(--red); background: rgba(224,92,92,.08); }
+    .eval-btn-miss:hover { background: rgba(224,92,92,.2); }
+    .eval-btn .eval-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+    .eval-btn .eval-label { font-size: 12px; }
+    .grammar-tip { background: rgba(124,106,247,.1); border: 1px solid rgba(124,106,247,.25); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; color: var(--text-dim); width: 100%; text-align: left; }
+    .grammar-tip strong { color: var(--accent); }
+
+    /* RESULTS SCREEN */
+    .results-hero { text-align: center; padding: 28px 0 20px; }
+    .results-icon { font-size: 52px; margin-bottom: 10px; }
+    .results-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .results-sub { font-size: 15px; color: var(--text-dim); }
+    .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+    .results-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
+    .results-stat .num { font-size: 28px; font-weight: 700; }
+    .results-stat .lbl { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+    .num-green { color: var(--green); } .num-yellow { color: var(--yellow); } .num-red { color: var(--red); } .num-accent { color: var(--accent); }
+    .btn-again { width: 100%; background: var(--surface); border: 1.5px solid var(--accent); border-radius: var(--radius); color: var(--accent); cursor: pointer; padding: 14px; font-size: 15px; font-weight: 600; font-family: var(--font-cn); margin-top: 8px; transition: all .15s; }
+    .btn-again:hover { background: rgba(124,106,247,.1); }
+    .btn-menu { width: 100%; background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-dim); cursor: pointer; padding: 12px; font-size: 14px; font-family: var(--font-cn); margin-top: 8px; transition: background .15s; }
+    .btn-menu:hover { background: var(--surface); }
+
+    /* REVIEW (错题本) SCREEN */
+    .review-empty { text-align: center; padding: 48px 0; color: var(--text-dim); }
+    .review-empty .icon { font-size: 48px; margin-bottom: 12px; }
+    .review-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .review-item-cn { font-size: 15px; color: var(--text); flex: 1; }
+    .review-item-tib { font-family: var(--font-tib); font-size: 28px; line-height: 2; color: var(--gold); text-rendering: optimizeLegibility; }
+    .review-item-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .review-badge { font-size: 11px; background: rgba(224,92,92,.15); color: var(--red); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 10px; }
+
+    /* FOOTER */
+    .footer { text-align: center; padding: 16px 0 24px; font-size: 12px; color: var(--border); }
+
+    /* ANIMATIONS */
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeSlideUp .3s ease; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+    .pulse { animation: pulse 1.2s infinite; }
+
+    /* NOTICE */
+    .notice { background: rgba(79,195,247,.08); border: 1px solid rgba(79,195,247,.2); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--text-dim); margin: 8px 0; line-height: 1.7; }
+    .notice strong { color: var(--accent2); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="header" id="mainHeader">
+    <div class="header-left">
+      <button class="btn-back hidden" id="btnBack" onclick="goBack()">← 返回</button>
+      <div>
+        <div class="header-title">藏语召唤训练</div>
+        <div class="header-lesson" id="headerLesson">初级班 · 全部课程</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn-audio hidden" id="btnAudio" onclick="toggleAudio()">
+        <span id="audioIcon">▶</span> <span id="audioLabel">课文录音</span>
+      </button>
+      <button class="btn-review-header" id="btnReviewHeader" onclick="showReview()">📋 错题本</button>
+    </div>
+  </header>
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screenHome">
+    <div class="home-hero">
+      <h1>藏语召唤训练</h1>
+      <p>基于 Pimsleur 方法论 · 初级班 5 课</p>
+    </div>
+    <div class="lesson-list" id="lessonList"></div>
+    <div class="notice">
+      <strong>提示：</strong>直接打开 HTML 时进度无法保存（Safari）。双击 <strong>启动.command</strong> 通过本地服务器打开即可正常保存。
+    </div>
+  </div>
+
+  <!-- LESSON SCREEN -->
+  <div class="screen" id="screenLesson">
+    <div class="lesson-hero">
+      <span class="tib" id="lessonHeroTib">–</span>
+      <div class="cn" id="lessonHeroCn">–</div>
+    </div>
+
+    <div class="mode-cards" id="modeCards">
+      <div class="mode-card selected" id="modeVocab" onclick="selectMode('vocab')">
+        <div class="icon">🔤</div>
+        <div class="label">词汇</div>
+        <div class="desc">听中文，说藏语</div>
+        <div class="count" id="vocabCount">0 词</div>
+      </div>
+      <div class="mode-card" id="modeSent" onclick="selectMode('sentence')">
+        <div class="icon">💬</div>
+        <div class="label">句子</div>
+        <div class="desc">完整句子练习</div>
+        <div class="count" id="sentCount">0 句</div>
+      </div>
+    </div>
+    <div class="mode-cards mode-row3" style="margin-top:0;">
+      <div class="mode-card" id="modeMixed" onclick="selectMode('mixed')">
+        <div class="icon">🎲</div>
+        <div class="label">混合</div>
+        <div class="desc">词+句</div>
+      </div>
+      <div class="mode-card" id="modeReview" onclick="selectMode('review')">
+        <div class="icon">🔁</div>
+        <div class="label">错题</div>
+        <div class="desc">本课错题</div>
+      </div>
+      <div class="mode-card" id="modeAll" onclick="selectMode('all')">
+        <div class="icon">📚</div>
+        <div class="label">全部</div>
+        <div class="desc">所有内容</div>
+      </div>
+    </div>
+
+    <div class="timer-row">
+      <label>思考时长（说出答案的时间）</label>
+      <div class="timer-btns" id="timerBtns">
+        <button class="timer-btn" onclick="setTimer(3)">3 秒</button>
+        <button class="timer-btn active" onclick="setTimer(5)">5 秒</button>
+        <button class="timer-btn" onclick="setTimer(8)">8 秒</button>
+        <button class="timer-btn" onclick="setTimer(10)">10 秒</button>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startSession()">开始练习 →</button>
+    <div class="notice" style="margin-top:10px;">
+      每次练习 <strong>15 张卡片</strong>，先复习标红词，再学新词。说对 3 次才算掌握。
+    </div>
+  </div>
+
+  <!-- SESSION SCREEN -->
+  <div class="screen" id="screenSession">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="session-stats">
+      <span><span class="stat-dot dot-accent"></span><span id="statMastered">0</span> 掌握</span>
+      <span><span class="stat-dot dot-green"></span><span id="statGot">0</span> 对</span>
+      <span><span class="stat-dot dot-red"></span><span id="statMiss">0</span> 错</span>
+      <span style="margin-left:auto;color:var(--text-dim)"><span id="statRemain">0</span> 剩余</span>
+    </div>
+
+    <div class="card" id="mainCard">
+      <div class="card-mode-badge" id="cardBadge">词汇</div>
+      <div class="card-index" id="cardIndex">1/15</div>
+      <div class="prompt-label">中文提示 — 请大声说出藏语</div>
+      <div class="prompt-text" id="promptText">–</div>
+      <div class="prompt-hint" id="promptHint"></div>
+      <div class="timer-container" id="timerContainer">
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill" style="width:100%"></div>
+        </div>
+        <div class="timer-label" id="timerLabel">5</div>
+        <div class="tap-hint">倒计时结束自动揭晓 · 或点击卡片提前查看</div>
+      </div>
+      <div class="answer-area hidden" id="answerArea">
+        <div class="answer-tib" id="answerTib">–</div>
+        <div class="answer-cn" id="answerCn"></div>
+        <div class="grammar-tip hidden" id="grammarTip"></div>
+        <div class="eval-buttons">
+          <button class="eval-btn eval-btn-got" onclick="evalCard('got')">
+            <span class="eval-icon">✓</span><span class="eval-label">说对了</span>
+          </button>
+          <button class="eval-btn eval-btn-fuzzy" onclick="evalCard('fuzzy')">
+            <span class="eval-icon">～</span><span class="eval-label">差不多</span>
+          </button>
+          <button class="eval-btn eval-btn-miss" onclick="evalCard('miss')">
+            <span class="eval-icon">✗</span><span class="eval-label">说错了</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div class="screen" id="screenResults">
+    <div class="results-hero">
+      <div class="results-icon" id="resultsIcon">🏆</div>
+      <div class="results-title" id="resultsTitle">练习完成！</div>
+      <div class="results-sub" id="resultsSub"></div>
+    </div>
+    <div class="results-grid">
+      <div class="results-stat">
+        <div class="num num-accent" id="resMastered">0</div>
+        <div class="lbl">本轮掌握</div>
+      </div>
+      <div class="results-stat">
+        <div class="num num-green" id="resGot">0</div>
+        <div class="lbl">答对次数</div>
+      </div>
+      <div class="results-stat">
+        <div class="num num-red" id="resMiss">0</div>
+        <div class="lbl">答错次数</div>
+      </div>
+    </div>
+    <div id="missedList"></div>
+    <button class="btn-again" onclick="startSession()">再练一轮</button>
+    <button class="btn-menu" onclick="backToLesson()">返回本课</button>
+    <button class="btn-menu" onclick="showHome()">返回主页</button>
+  </div>
+
+  <!-- REVIEW SCREEN (错题本) -->
+  <div class="screen" id="screenReview">
+    <div class="home-hero" style="padding-bottom:8px;">
+      <h1 style="font-size:19px;">📋 错题本</h1>
+      <p>所有标错的词汇和句子</p>
+    </div>
+    <div id="reviewContent"></div>
+  </div>
+
+  <div class="footer">藏语召唤训练 · 基于 Pimsleur 方法论</div>
+</div>
+
+<!-- Audio elements (per lesson) -->
+<div id="audioElements"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  LESSON DATA
+// ═══════════════════════════════════════════════════════════
+
+const LESSONS = [
+{
+  id: 'L1', num: '第1课', title: '问好', tib: 'སྐུ་ཁམས་བཟང་།', cn: '您好吗？',
+  audio: [
+    { src: '../Karma - 初级班/录音/语法课 第1课：问好（1）单词读音.m4a', label: '词汇（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第1课：问好（1）课文读音.m4a', label: '课文（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第1课：问好（2）单词读音.m4a', label: '词汇（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第1课：问好（2）课文读音.m4a', label: '课文（二）' },
+  ],
+  vocab: [
+    { id:'L1-v01', tib:'ལགས།', cn:'敬语词尾（加在人名/职位后表尊敬）', tip:'e.g. རྒན་ལགས། = 老师（称谓）' },
+    { id:'L1-v02', tib:'སྐུ་ཁམས་བཟང་།', cn:'您好（敬语问候）', tip:'平语为 ཁམས་བཟང་།' },
+    { id:'L1-v03', tib:'བཀྲ་ཤིས་བདེ་ལེགས།', cn:'扎西德勒（吉祥如意）' },
+    { id:'L1-v04', tib:'མ་མཇལ་ཡུན་རིང་།', cn:'好久不见' },
+    { id:'L1-v05', tib:'ཐུགས་རྗེ་ཆེ།', cn:'谢谢（敬语）' },
+    { id:'L1-v06', tib:'ལགས་སོ།', cn:'好的（敬语回答）' },
+    { id:'L1-v07', tib:'དགེ་རྒན།', cn:'老师（职位名词）', tip:'称谓用 རྒན་ལགས།' },
+    { id:'L1-v08', tib:'སློབ་མ།', cn:'学生' },
+    { id:'L1-v09', tib:'སློབ་ཁང་།', cn:'教室' },
+    { id:'L1-v10', tib:'སྐུ་གཟུགས།', cn:'身体（敬语）', tip:'平语为 གཟུགས་པོ།' },
+    { id:'L1-v11', tib:'བདེ་པོ།', cn:'舒适的、好（形容词）' },
+    { id:'L1-v12', tib:'ཡིན།', cn:'是（第一/二人称）', tip:'否定 མིན།' },
+    { id:'L1-v13', tib:'རེད།', cn:'是（第三人称）', tip:'否定 མ་རེད།' },
+    { id:'L1-v14', tib:'ཡིན་པས།', cn:'是吗？（一般疑问句）', tip:'ཡིན། + པས།' },
+    { id:'L1-v15', tib:'རེད་པས།', cn:'是吗？（第三人称）' },
+    { id:'L1-v16', tib:'མིན།', cn:'不是（第一/二人称）' },
+    { id:'L1-v17', tib:'མ་རེད།', cn:'不是（第三人称）' },
+    { id:'L1-v18', tib:'ང་།', cn:'我' },
+    { id:'L1-v19', tib:'ང་ཚོ།', cn:'我们' },
+    { id:'L1-v20', tib:'རང་།', cn:'你（非正式）' },
+    { id:'L1-v21', tib:'ཁྱེད་རང་།', cn:'您（尊称）' },
+    { id:'L1-v22', tib:'ཁོ་རང་།', cn:'他' },
+    { id:'L1-v23', tib:'མོ་རང་།', cn:'她' },
+    { id:'L1-v24', tib:'ཁོང་།', cn:'他/她（敬语）' },
+    { id:'L1-v25', tib:'ཁོང་ཚོ།', cn:'他们/她们（敬语复数）' },
+    { id:'L1-v26', tib:'པ་ལགས།', cn:'爸爸（敬语）' },
+    { id:'L1-v27', tib:'ཨ་མ་ལགས།', cn:'妈妈（敬语）' },
+    { id:'L1-v28', tib:'ཅོག་ལགས།', cn:'哥哥' },
+    { id:'L1-v29', tib:'ཨ་ཅག་ལགས།', cn:'姐姐' },
+    { id:'L1-v30', tib:'སྤོ་བོ་ལགས།', cn:'爷爷' },
+    { id:'L1-v31', tib:'རྨོ་བོ་ལགས།', cn:'奶奶' },
+    { id:'L1-v32', tib:'བུ།', cn:'儿子' },
+    { id:'L1-v33', tib:'བུ་མོ།', cn:'女儿' },
+    { id:'L1-v34', tib:'ཕྲུ་གུ', cn:'孩子' },
+    { id:'L1-v35', tib:'འདི།', cn:'这（指示代词）', tip:'修饰名词放名词后' },
+    { id:'L1-v36', tib:'དེ།', cn:'那（指示代词）' },
+    { id:'L1-v37', tib:'འདི་ཚོ།', cn:'这些' },
+    { id:'L1-v38', tib:'དེ་ཚོ།', cn:'那些' },
+    { id:'L1-v39', tib:'སུ།', cn:'谁' },
+    { id:'L1-v40', tib:'སུའི།', cn:'谁的' },
+    { id:'L1-v41', tib:'ག་རེ།', cn:'什么' },
+    { id:'L1-v42', tib:'ག་པར།', cn:'哪里' },
+    { id:'L1-v43', tib:'ག་ནས།', cn:'从哪' },
+    { id:'L1-v44', tib:'ས་ཆ།', cn:'地方' },
+    { id:'L1-v45', tib:'ནང་།', cn:'家；里面' },
+    { id:'L1-v46', tib:'བོད་ཆས།', cn:'藏袍' },
+    { id:'L1-v47', tib:'ཁ་རས།', cn:'口罩' },
+    { id:'L1-v48', tib:'སྔོན་པོ།', cn:'蓝色的' },
+    { id:'L1-v49', tib:'དཀར་པོ།', cn:'白色的' },
+    { id:'L1-v50', tib:'འགྲོ', cn:'走（动词）' },
+    { id:'L1-v51', tib:'ཕེབས།', cn:'走（敬语）' },
+    { id:'L1-v52', tib:'བཞུགས།', cn:'坐；居住（敬语）' },
+    { id:'L1-v53', tib:'ག་ལེ།', cn:'慢慢地' },
+    { id:'L1-v54', tib:'ཨ་ནི།', cn:'那么、好吧' },
+    { id:'L1-v55', tib:'རྗེས་མར།', cn:'以后' },
+    { id:'L1-v56', tib:'ག་ལེ་ཕེབས་ཨ།', cn:'慢走（对离开者说）' },
+    { id:'L1-v57', tib:'ག་ལེ་བཞུགས་ཨ།', cn:'留步（对不离开者说）' },
+    { id:'L1-v58', tib:'རྗེས་མར་མཇལ་ཡོང་།', cn:'再见' },
+  ],
+  sentences: [
+    { id:'L1-s01', cn:'老师好！', tib:'རྒན་ལགས། སྐུ་ཁམས་བཟང་།', tip:'ལགས། 加职位后表尊敬' },
+    { id:'L1-s02', cn:'好久不见，身体好吗？', tib:'མ་མཇལ་ཡུན་རིང་། སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།', tip:'ཡིན་པས། = 一般疑问句后缀' },
+    { id:'L1-s03', cn:'我很好，谢谢。', tib:'ང་བདེ་པོ་ཡིན། ཐུགས་རྗེ་ཆེ།', tip:'ཡིན། 用于第一人称' },
+    { id:'L1-s04', cn:'您的父母身体好吗？', tib:'ཁྱེད་རང་གི་པ་ལགས་དང་ཨ་མ་ལགས་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།' },
+    { id:'L1-s05', cn:'他们都很好。', tib:'ཁོང་ཚོ་ཚང་མ་བདེ་པོ་ཡིན།' },
+    { id:'L1-s06', cn:'这是什么？', tib:'འདི་ག་རེ་རེད།', tip:'ག་རེ། 特殊疑问词，位于宾语位置' },
+    { id:'L1-s07', cn:'这是我妈妈的藏袍。', tib:'འདི་ངའི་ཨ་མ་ལགས་ཀྱི་བོད་ཆས་རེད།', tip:'ངའི་ = 我的（属格）' },
+    { id:'L1-s08', cn:'我要回家了。', tib:'ང་ནང་ལ་འགྲོ་གི་ཡིན།', tip:'ལ་ = 趋向助词（去往某处）' },
+    { id:'L1-s09', cn:'那么，老师，慢走。', tib:'ཨ་ནི། རྒན་ལགས། ག་ལེ་ཕེབས་ཨ།' },
+    { id:'L1-s10', cn:'再见，留步。', tib:'རྗེས་མར་མཇལ་ཡོང་། ག་ལེ་བཞུགས་ཨ།' },
+    { id:'L1-s11', cn:'我是汉族。', tib:'ང་རྒྱ་རིགས་ཡིན།', tip:'SOV语序：主语 + 宾语 + 谓语' },
+    { id:'L1-s12', cn:'我是藏族。', tib:'ང་བོད་རིགས་ཡིན།' },
+    { id:'L1-s13', cn:'你是藏族吗？', tib:'རང་བོད་རིགས་ཡིན་པས།', tip:'རང་ = 非正式"你"' },
+    { id:'L1-s14', cn:'他是我们的藏文老师。', tib:'ཁོང་ང་ཚོའི་བོད་ཡིག་དགེ་རྒན་རེད།', tip:'རེད། 用于第三人称' },
+    { id:'L1-s15', cn:'他是我们的藏文老师吗？', tib:'ཁོང་ང་ཚོའི་བོད་ཡིག་དགེ་རྒན་རེད་པས།' },
+    { id:'L1-s16', cn:'这个蓝色的口罩是扎西老师的。', tib:'ཁ་རས་སྔོན་པོ་འདི་རྒན་བཀྲ་ཤིས་ལགས་ཀྱི་རེད།', tip:'名词+形容词+指示代词（藏语语序）' },
+    { id:'L1-s17', cn:'她是谁？', tib:'ཁོང་སུ་རེད།' },
+    { id:'L1-s18', cn:'这是谁的房子？', tib:'འདི་སུའི་ཁང་པ་རེད།', tip:'སུའི། = 谁的' },
+    { id:'L1-s19', cn:'甜茶是什么？', tib:'ཇ་མངར་མོ་ག་རེ་རེད།' },
+    { id:'L1-s20', cn:'我将要去教室。', tib:'ང་སློབ་ཁང་ལ་འགྲོ་གི་ཡིན།', tip:'ལ་ 位格助词 + 有位移动词' },
+    { id:'L1-s21', cn:'我将要去西藏。', tib:'ང་བོད་ལ་འགྲོ་གི་ཡིན།' },
+    { id:'L1-s22', cn:'我将要去内地。', tib:'ང་རྒྱ་ནག་ལ་འགྲོ་གི་ཡིན།' },
+    { id:'L1-s23', cn:'我将要去扎西老师的家。', tib:'ང་རྒན་བཀྲ་ཤིས་ལགས་ཀྱི་ནང་ལ་འགྲོ་གི་ཡིན།' },
+    { id:'L1-s24', cn:'我是扎西老师的学生。', tib:'ང་བཀྲ་ཤིས་རྒན་གྱི་སློབ་མ་ཡིན།' },
+    { id:'L1-s25', cn:'她是姐姐的女儿吗？', tib:'མོ་ཨ་ཅག་གི་བུ་མོ་རེད་པས།' },
+    { id:'L1-s26', cn:'洛桑的妈妈是藏族。', tib:'བློ་བཟང་གི་ཨ་མ་བོད་རིགས་རེད།' },
+  ]
+},
+{
+  id: 'L2', num: '第2课', title: '介绍', tib: 'ངོ་སྤྲོད།', cn: '自我介绍',
+  audio: [
+    { src: '../Karma - 初级班/录音/语法课 第2课：介绍（1）单词.m4a', label: '词汇（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第2课：介绍（1）课文.m4a', label: '课文（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第2课：介绍（2）单词.m4a', label: '词汇（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第2课：介绍（2）课文.m4a', label: '课文（二）' },
+  ],
+  vocab: [
+    { id:'L2-v01', tib:'ཞོགས་པ།', cn:'早上' },
+    { id:'L2-v02', tib:'སྡེ་དགེ།', cn:'德格（地名）' },
+    { id:'L2-v03', tib:'མཚན།', cn:'名字（敬语）', tip:'平语为 མིང་།' },
+    { id:'L2-v04', tib:'ཁམས་པ།', cn:'康巴人' },
+    { id:'L2-v05', tib:'རྫོང་།', cn:'县' },
+    { id:'L2-v06', tib:'བོད་རིགས།', cn:'藏族' },
+    { id:'L2-v07', tib:'རིག་གནས།', cn:'文化' },
+    { id:'L2-v08', tib:'ཞུ།', cn:'叫做（敬语，第一人称谦称）', tip:'平语为 ཟེར།' },
+    { id:'L2-v09', tib:'དཀར་མཛེས།', cn:'甘孜（地名）' },
+    { id:'L2-v10', tib:'ཟེར།', cn:'叫做（普通）' },
+    { id:'L2-v11', tib:'རང་སྐྱོང་ལྗོངས།', cn:'自治州' },
+    { id:'L2-v12', tib:'ཕྱག་ལས།', cn:'工作（敬语）', tip:'平语为 ལས་ཀ།' },
+    { id:'L2-v13', tib:'ག་ཚོད།', cn:'多少；多大' },
+    { id:'L2-v14', tib:'བཞི།', cn:'四（数字）' },
+    { id:'L2-v15', tib:'སློབ་སྦྱོང་།', cn:'学习（名词/动词）' },
+    { id:'L2-v16', tib:'ཡོད།', cn:'有；在（第一/二人称）', tip:'否定 མེད།' },
+    { id:'L2-v17', tib:'གནང་།', cn:'做（敬语）', tip:'平语为 བྱེད།' },
+    { id:'L2-v18', tib:'ཡོག་རེད།', cn:'有；在（第三人称）', tip:'也作 འདུག' },
+    { id:'L2-v19', tib:'བྱེད།', cn:'做（普通）' },
+    { id:'L2-v20', tib:'འདུག', cn:'有；在（叙述式）', tip:'说话者亲眼所见' },
+    { id:'L2-v21', tib:'སློབ་ཆུང་།', cn:'小学' },
+    { id:'L2-v22', tib:'སློབ་ཆེན།', cn:'大学' },
+    { id:'L2-v23', tib:'ཨ་ཅེ།', cn:'妻子' },
+  ],
+  sentences: [
+    { id:'L2-s01', cn:'早上好！', tib:'ཞོགས་པའི་བཀྲ་ཤིས།' },
+    { id:'L2-s02', cn:'您叫什么名字？', tib:'ཁྱེད་རང་གི་མཚན་ག་རེ་ཞུ་གི་རེད།', tip:'ཞུ་གི་རེད། = 叫做（敬语第三人称）' },
+    { id:'L2-s03', cn:'我叫洛桑。', tib:'ངའི་མཚན་བློ་བཟང་ཞུ།', tip:'ཞུ། 第一人称谦称' },
+    { id:'L2-s04', cn:'您是哪里人？', tib:'ཁྱེད་རང་ག་ནས་ཡིན།' },
+    { id:'L2-s05', cn:'我是康巴藏族人。', tib:'ང་ཁམས་པའི་བོད་རིགས་ཡིན།' },
+    { id:'L2-s06', cn:'您做什么工作？', tib:'ཁྱེད་རང་གི་ཕྱག་ལས་ག་རེ་གནང་གི་རེད།' },
+    { id:'L2-s07', cn:'我是学生，在学习藏语。', tib:'ང་སློབ་མ་ཡིན། བོད་ཡིག་སློབ་སྦྱོང་བྱེད་ཀྱི་ཡིན།' },
+    { id:'L2-s08', cn:'他在大学工作。', tib:'ཁོང་སློབ་ཆེན་ལ་ཕྱག་ལས་གནང་གི་རེད།' },
+    { id:'L2-s09', cn:'甘孜是藏族自治州。', tib:'དཀར་མཛེས་ནི་བོད་རིགས་རང་སྐྱོང་ལྗོངས་རེད།' },
+    { id:'L2-s10', cn:'他有妻子吗？', tib:'ཁོང་ལ་ཨ་ཅེ་ཡོག་རེད་པས།', tip:'ཡོག་རེད། = 有（第三人称）' },
+  ]
+},
+{
+  id: 'L3', num: '第3课', title: '去藏餐馆吧', tib: 'བོད་ཟས་ཁང་ལ་འགྲོ།', cn: '点菜与饮食',
+  audio: [
+    { src: '../Karma - 初级班/录音/语法课 第3课：餐厅（1）单词.m4a', label: '词汇（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第3课：餐厅（1）课文.m4a', label: '课文（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第3课：餐厅（2）单词.m4a', label: '词汇（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第3课：餐厅（2）课文.m4a', label: '课文（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第3课：动词三时一式读音.m4a', label: '动词变化' },
+  ],
+  vocab: [
+    { id:'L3-v01', tib:'ཟ་ཁང་།', cn:'餐厅' },
+    { id:'L3-v02', tib:'ཚལ་ཐོ།', cn:'菜单' },
+    { id:'L3-v03', tib:'བཏུང་བྱ།', cn:'饮品' },
+    { id:'L3-v04', tib:'ཤ་མོག་མོག', cn:'肉包子' },
+    { id:'L3-v05', tib:'བོད་ཟས་ཁང་།', cn:'藏餐馆' },
+    { id:'L3-v06', tib:'དགའ་པོ།', cn:'欢喜的；喜欢' },
+    { id:'L3-v07', tib:'དགོས།', cn:'需要；要' },
+    { id:'L3-v08', tib:'ཚལ་མོག་མོག', cn:'素包子（蔬菜包子）' },
+    { id:'L3-v09', tib:'ཤ་འབྲས།', cn:'藏式咖喱饭' },
+    { id:'L3-v10', tib:'བོད་ཐུག', cn:'藏面' },
+    { id:'L3-v11', tib:'ཞིམ་པོ།', cn:'美味的' },
+    { id:'L3-v12', tib:'ཞེ་དྲག', cn:'很；非常' },
+    { id:'L3-v13', tib:'དེ་རིང་།', cn:'今天' },
+    { id:'L3-v14', tib:'ཚ་པོ།', cn:'热的' },
+    { id:'L3-v15', tib:'ཁ་ཚ་པོ།', cn:'辣的' },
+    { id:'L3-v16', tib:'ཟ།', cn:'吃（动词）', tip:'否定 མི་ཟ།；将来 ཟ་གི་ཡིན།' },
+    { id:'L3-v17', tib:'འཐུང་།', cn:'喝（动词）' },
+    { id:'L3-v18', tib:'ལྟ།', cn:'看（动词）' },
+    { id:'L3-v19', tib:'འབྲི།', cn:'写（动词）' },
+    { id:'L3-v20', tib:'ཉོ།', cn:'买（动词）' },
+  ],
+  sentences: [
+    { id:'L3-s01', cn:'我们去藏餐馆吧！', tib:'ང་ཚོ་བོད་ཟས་ཁང་ལ་འགྲོ།' },
+    { id:'L3-s02', cn:'请给我菜单。', tib:'ཚལ་ཐོ་གཅིག་གནང་།', tip:'གནང་། = 给（敬语动词）' },
+    { id:'L3-s03', cn:'我要一个肉包子。', tib:'ང་ཤ་མོག་མོག་གཅིག་དགོས།' },
+    { id:'L3-s04', cn:'您想吃什么？', tib:'ཁྱེད་རང་ག་རེ་ཟ་དགོས།' },
+    { id:'L3-s05', cn:'今天的藏面很好吃。', tib:'དེ་རིང་བོད་ཐུག་ཞིམ་པོ་ཞེ་དྲག་རེད།' },
+    { id:'L3-s06', cn:'这个辣吗？', tib:'འདི་ཁ་ཚ་པོ་རེད་པས།' },
+    { id:'L3-s07', cn:'我很喜欢藏餐馆。', tib:'ང་བོད་ཟས་ཁང་དགའ་པོ་ཞེ་དྲག་རེད།' },
+    { id:'L3-s08', cn:'我需要一杯饮品。', tib:'ང་བཏུང་བྱ་གཅིག་དགོས།' },
+  ]
+},
+{
+  id: 'L4', num: '第4课', title: '购物', tib: 'ཉོ་ཚོང་།', cn: '买东西砍价',
+  audio: [
+    { src: '../Karma - 初级班/录音/语法课 第4课：购物（1）单词.m4a', label: '词汇（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第4课：购物（1）课文.m4a', label: '课文（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第4课：购物（2）单词.m4a', label: '词汇（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第4课：购物（2）课文.m4a', label: '课文（二）' },
+  ],
+  vocab: [
+    { id:'L4-v01', tib:'ལོག', cn:'回；返回（动词）' },
+    { id:'L4-v02', tib:'ཚགས་ཤ།', cn:'牛肉' },
+    { id:'L4-v03', tib:'རྒྱ་མ།', cn:'斤（重量单位）' },
+    { id:'L4-v04', tib:'བྱས་ཙང་།', cn:'因此；所以' },
+    { id:'L4-v05', tib:'སྒོར་མོ།', cn:'元（货币单位）' },
+    { id:'L4-v06', tib:'ལག་རྟགས།', cn:'礼物' },
+    { id:'L4-v07', tib:'ཁྲོམ།', cn:'街市；集市' },
+    { id:'L4-v08', tib:'གོང་མཐོ་པོ།', cn:'贵的（价格高）' },
+    { id:'L4-v09', tib:'ཉོ།', cn:'买（动词）' },
+    { id:'L4-v10', tib:'འཚམ་པོ།', cn:'合适的；正好' },
+    { id:'L4-v11', tib:'ལྔ་བཅུ།', cn:'五十' },
+    { id:'L4-v12', tib:'ཅ་ལག', cn:'东西；物品' },
+    { id:'L4-v13', tib:'ཆིག་སྟོང་།', cn:'一千' },
+    { id:'L4-v14', tib:'ཁེ་པོ།', cn:'便宜的；划算的' },
+  ],
+  sentences: [
+    { id:'L4-s01', cn:'这个多少钱？', tib:'འདི་སྒོར་མོ་ག་ཚོད་རེད།', tip:'ག་ཚོད། = 多少（数量）' },
+    { id:'L4-s02', cn:'太贵了！', tib:'གོང་མཐོ་པོ་ཞེ་དྲག་རེད།' },
+    { id:'L4-s03', cn:'有便宜点的吗？', tib:'ཁེ་པོ་ཡོད་པས།' },
+    { id:'L4-s04', cn:'这个东西合适。', tib:'ཅ་ལག་འདི་འཚམ་པོ་རེད།' },
+    { id:'L4-s05', cn:'我要买一斤牛肉。', tib:'ང་ཚགས་ཤ་རྒྱ་མ་གཅིག་ཉོ་གི་ཡིན།' },
+    { id:'L4-s06', cn:'这是给您的礼物。', tib:'འདི་ཁྱེད་རང་ལ་ལག་རྟགས་རེད།' },
+    { id:'L4-s07', cn:'街市在哪里？', tib:'ཁྲོམ་ག་པར་རེད།' },
+    { id:'L4-s08', cn:'因此我买了这个。', tib:'བྱས་ཙང་ང་འདི་ཉོས་བའི་ཡིན།' },
+  ]
+},
+{
+  id: 'L5', num: '第5课', title: '告别', tib: 'བྱེ་བལ།', cn: '道别与再会',
+  audio: [
+    { src: '../Karma - 初级班/录音/语法课 第5课：告别（1）单词.m4a', label: '词汇（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第5课：告别（1）课文.m4a', label: '课文（一）' },
+    { src: '../Karma - 初级班/录音/语法课 第5课：告别（2）单词.m4a', label: '词汇（二）' },
+    { src: '../Karma - 初级班/录音/语法课 第5课：告别（2）课文.m4a', label: '课文（二）' },
+  ],
+  vocab: [
+    { id:'L5-v01', tib:'དཔྱིད་ཀ།', cn:'春天' },
+    { id:'L5-v02', tib:'དགུན་ཁ།', cn:'冬天' },
+    { id:'L5-v03', tib:'གནམ་གྲུའི་པ་སེ།', cn:'飞机票' },
+    { id:'L5-v04', tib:'དུས་ཆེན།', cn:'节日' },
+    { id:'L5-v05', tib:'གྲོང་ཁྱེར།', cn:'城市' },
+    { id:'L5-v06', tib:'དུས་ཚོད།', cn:'时间；时候' },
+    { id:'L5-v07', tib:'གྲབས།', cn:'将近；快要' },
+    { id:'L5-v08', tib:'མཉམ་དུ།', cn:'一起；共同' },
+    { id:'L5-v09', tib:'བརྒྱ', cn:'百（数字）' },
+    { id:'L5-v10', tib:'སླེབ།', cn:'到达；抵达' },
+  ],
+  sentences: [
+    { id:'L5-s01', cn:'春天快到了。', tib:'དཔྱིད་ཀ་སླེབ་གྲབས་རེད།', tip:'གྲབས། = 快要（将要发生）' },
+    { id:'L5-s02', cn:'我们一起去拉萨。', tib:'ང་ཚོ་མཉམ་དུ་ལྷ་སར་འགྲོ་གི་ཡིན།' },
+    { id:'L5-s03', cn:'飞机票买好了吗？', tib:'གནམ་གྲུའི་པ་སེ་ཉོས་ཚར་ཡིན་པས།', tip:'ཚར། = 完了（动作完成）' },
+    { id:'L5-s04', cn:'今天是节日。', tib:'དེ་རིང་དུས་ཆེན་རེད།' },
+    { id:'L5-s05', cn:'冬天城市里很冷。', tib:'དགུན་ཁར་གྲོང་ཁྱེར་ནང་གྲང་མོ་ཞེ་དྲག་རེད།' },
+    { id:'L5-s06', cn:'差不多到了！', tib:'སླེབ་གྲབས་རེད།' },
+    { id:'L5-s07', cn:'我们一起回去。', tib:'ང་ཚོ་མཉམ་དུ་ལོག་གི་ཡིན།' },
+    { id:'L5-s08', cn:'什么时候方便？', tib:'དུས་ཚོད་ག་དུས་འཚམ་པོ་རེད།' },
+  ]
+}
+];
+
+// ═══════════════════════════════════════════════════════════
+//  PROGRESS (localStorage)
+// ═══════════════════════════════════════════════════════════
+
+const STORAGE_KEY = 'tib_progress_v2';
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveProgress(mem) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(mem)); } catch {}
+}
+function updateItemProgress(id, result) {
+  const mem = loadProgress();
+  if (!mem[id]) mem[id] = { got: 0, fuzzy: 0, miss: 0, lastSeen: 0 };
+  mem[id][result]++;
+  mem[id].lastSeen = Date.now();
+  saveProgress(mem);
+}
+function getLessonProgress(lessonId) {
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  if (!lesson) return { mastered: 0, learned: 0, total: 0 };
+  const mem = loadProgress();
+  const allItems = [...lesson.vocab, ...lesson.sentences];
+  let mastered = 0, learned = 0;
+  allItems.forEach(item => {
+    const p = mem[item.id];
+    if (!p) return;
+    if (p.got >= 2 && p.miss === 0) mastered++;
+    else if (p.got > 0 || p.fuzzy > 0) learned++;
+  });
+  return { mastered, learned, total: allItems.length };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SESSION STATE
+// ═══════════════════════════════════════════════════════════
+
+const BATCH_SIZE = 15;
+let currentLesson = null;
+let currentMode = 'vocab';
+let timerSecs = 5;
+let queue = [];
+let sessionBatchSize = 0;
+let currentCard = null;
+let timerInterval = null;
+let timerRemaining = 0;
+let stats = { got: 0, fuzzy: 0, miss: 0, mastered: 0 };
+let revealed = false;
+let audioPlaying = false;
+let currentAudio = null;
+let audioList = [];
+let audioIdx = 0;
+
+// ═══════════════════════════════════════════════════════════
+//  BATCH BUILDER (Pimsleur-style)
+// ═══════════════════════════════════════════════════════════
+
+function getItemPool(lesson, mode) {
+  if (mode === 'vocab') return lesson.vocab.map(v => ({ ...v, _type:'词汇' }));
+  if (mode === 'sentence') return lesson.sentences.map(s => ({ ...s, _type:'句子' }));
+  if (mode === 'mixed' || mode === 'all')
+    return [
+      ...lesson.vocab.map(v => ({ ...v, _type:'词汇' })),
+      ...lesson.sentences.map(s => ({ ...s, _type:'句子' }))
+    ];
+  if (mode === 'review') {
+    const mem = loadProgress();
+    const all = [
+      ...lesson.vocab.map(v => ({ ...v, _type:'词汇' })),
+      ...lesson.sentences.map(s => ({ ...s, _type:'句子' }))
+    ];
+    const missed = all.filter(item => { const p = mem[item.id]; return p && (p.miss > 0 || (p.fuzzy > 0 && p.got < 3)); });
+    return missed.length > 0 ? missed : all;
+  }
+  return lesson.vocab.map(v => ({ ...v, _type:'词汇' }));
+}
+
+function buildBatch(lesson, mode) {
+  const mem = loadProgress();
+  const pool = getItemPool(lesson, mode);
+
+  const missed = [], fuzzy = [], newItems = [], mastered = [];
+  pool.forEach(item => {
+    const p = mem[item.id];
+    if (!p || (p.got === 0 && p.fuzzy === 0 && p.miss === 0)) {
+      newItems.push(item);
+    } else if (p.miss > 0) {
+      missed.push({ ...item, _isReview: true });
+    } else if (p.fuzzy > 0 && p.got < 3) {
+      fuzzy.push({ ...item, _isReview: true });
+    } else {
+      mastered.push(item);
+    }
+  });
+
+  const reviewPool = shuffle([...missed, ...fuzzy]);
+  const reviewCount = Math.min(Math.round(BATCH_SIZE * 0.35), reviewPool.length);
+  const newCount = Math.min(BATCH_SIZE - reviewCount, newItems.length);
+  const fillCount = BATCH_SIZE - reviewCount - newCount;
+
+  const batch = [
+    ...reviewPool.slice(0, reviewCount),
+    ...shuffle(newItems).slice(0, newCount),
+    ...shuffle(mastered).slice(0, fillCount)
+  ];
+
+  return shuffle(batch).map(item => ({ ...item, _stage: 0, _retries: 0 }));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SESSION LOGIC
+// ═══════════════════════════════════════════════════════════
+
+function startSession() {
+  if (!currentLesson) return;
+  queue = buildBatch(currentLesson, currentMode);
+  sessionBatchSize = queue.length || 1;
+  stats = { got: 0, fuzzy: 0, miss: 0, mastered: 0 };
+  revealed = false;
+  setupAudio(currentLesson);
+  showScreen('screenSession');
+  document.getElementById('btnAudio').classList.remove('hidden');
+  document.getElementById('btnBack').classList.remove('hidden');
+  document.getElementById('headerLesson').textContent = currentLesson.num + ' · ' + currentLesson.title;
+  updateStats();
+  nextCard();
+}
+
+function nextCard() {
+  clearTimer();
+  if (queue.length === 0) { showResults(); return; }
+  currentCard = queue.shift();
+  revealed = false;
+  renderCard();
+  startTimer();
+}
+
+function renderCard() {
+  const progress = stats.mastered / sessionBatchSize * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  // Badge
+  const badge = document.getElementById('cardBadge');
+  badge.className = currentCard._isReview ? 'card-review-badge' : 'card-new-badge';
+  badge.textContent = (currentCard._isReview ? '🔴 ' : '🔵 ') + (currentCard._type || '词汇');
+
+  document.getElementById('cardIndex').textContent = `剩余 ${queue.length + 1}`;
+  document.getElementById('promptText').textContent = currentCard.cn;
+  document.getElementById('promptHint').textContent = '';
+
+  document.getElementById('answerArea').classList.add('hidden');
+  document.getElementById('timerContainer').classList.remove('hidden');
+  document.getElementById('timerFill').classList.remove('urgent');
+  document.getElementById('timerLabel').classList.remove('urgent');
+  document.getElementById('answerTib').textContent = currentCard.tib;
+
+  const tipEl = document.getElementById('grammarTip');
+  if (currentCard.tip) {
+    const tipHtml = currentCard.tip.replace(
+      /([\u0F00-\u0FFF\u0020]*[\u0F00-\u0FFF][\u0F00-\u0FFF\u0020\u0F0B\u0F0C]*)/g,
+      '<span class="tib-inline">$1</span>'
+    );
+    tipEl.innerHTML = '<strong>语法提示：</strong>' + tipHtml;
+    tipEl.classList.remove('hidden');
+  } else {
+    tipEl.classList.add('hidden');
+  }
+
+  document.getElementById('mainCard').classList.add('animate-in');
+  setTimeout(() => document.getElementById('mainCard').classList.remove('animate-in'), 400);
+}
+
+document.getElementById('mainCard').addEventListener('click', function(e) {
+  if (e.target.closest('.eval-btn')) return;
+  if (!revealed) revealAnswer();
+});
+
+function startTimer() {
+  timerRemaining = timerSecs;
+  updateTimerUI(timerRemaining);
+  timerInterval = setInterval(() => {
+    timerRemaining -= 0.1;
+    updateTimerUI(timerRemaining);
+    if (timerRemaining <= 0) { clearTimer(); revealAnswer(); }
+  }, 100);
+}
+
+function updateTimerUI(t) {
+  const pct = (t / timerSecs) * 100;
+  const fill = document.getElementById('timerFill');
+  const label = document.getElementById('timerLabel');
+  fill.style.width = Math.max(0, pct) + '%';
+  label.textContent = Math.max(0, Math.ceil(t));
+  if (t <= timerSecs * 0.3) { fill.classList.add('urgent'); label.classList.add('urgent'); }
+}
+
+function clearTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function revealAnswer() {
+  if (revealed) return;
+  revealed = true;
+  clearTimer();
+  document.getElementById('timerContainer').classList.add('hidden');
+  document.getElementById('answerArea').classList.remove('hidden');
+  document.getElementById('answerArea').classList.add('animate-in');
+  setTimeout(() => document.getElementById('answerArea').classList.remove('animate-in'), 400);
+}
+
+function evalCard(result) {
+  updateItemProgress(currentCard.id, result);
+
+  if (result === 'got') {
+    stats.got++;
+    if (currentCard._stage === 0) {
+      currentCard._stage = 1;
+      reinsert(currentCard, 2);
+    } else if (currentCard._stage === 1) {
+      currentCard._stage = 2;
+      reinsert(currentCard, 10);
+    } else {
+      // stage 2 → MASTERED
+      stats.mastered++;
+    }
+  } else if (result === 'fuzzy') {
+    stats.fuzzy++;
+    currentCard._retries = (currentCard._retries || 0) + 1;
+    if (currentCard._retries < 4) {
+      reinsert(currentCard, 4);
+    }
+  } else {
+    stats.miss++;
+    currentCard._stage = 0;
+    currentCard._retries = (currentCard._retries || 0) + 1;
+    if (currentCard._retries < 6) {
+      reinsert(currentCard, 2);
+    }
+  }
+
+  updateStats();
+  nextCard();
+}
+
+function reinsert(item, offset) {
+  const pos = Math.min(offset, queue.length);
+  queue.splice(pos, 0, item);
+}
+
+function updateStats() {
+  document.getElementById('statMastered').textContent = stats.mastered;
+  document.getElementById('statGot').textContent = stats.got;
+  document.getElementById('statMiss').textContent = stats.miss;
+  document.getElementById('statRemain').textContent = queue.length;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESULTS
+// ═══════════════════════════════════════════════════════════
+
+function showResults() {
+  const total = stats.got + stats.fuzzy + stats.miss;
+  const pct = total > 0 ? Math.round((stats.got / total) * 100) : 0;
+  let icon = '📚', title = '继续努力！';
+  if (pct >= 90) { icon = '🎉'; title = '非常棒！'; }
+  else if (pct >= 70) { icon = '👍'; title = '很好！'; }
+  else if (pct >= 50) { icon = '💪'; title = '继续加油！'; }
+
+  document.getElementById('resultsIcon').textContent = icon;
+  document.getElementById('resultsTitle').textContent = title;
+  document.getElementById('resultsSub').textContent =
+    currentLesson.num + ' · ' + currentLesson.title + '  |  正确率 ' + pct + '%';
+  document.getElementById('resMastered').textContent = stats.mastered;
+  document.getElementById('resGot').textContent = stats.got;
+  document.getElementById('resMiss').textContent = stats.miss;
+
+  // Missed items list
+  const mem = loadProgress();
+  const allItems = [...currentLesson.vocab, ...currentLesson.sentences];
+  const missItems = allItems.filter(item => { const p = mem[item.id]; return p && p.miss > 0; });
+  const missedEl = document.getElementById('missedList');
+  if (missItems.length > 0) {
+    let html = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px;">
+      <div style="font-size:12px;color:var(--red);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">需要多练</div>`;
+    missItems.slice(0, 8).forEach(item => {
+      html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+        <span style="color:var(--text-dim);font-size:14px;">${item.cn}</span>
+        <span style="font-family:var(--font-tib);font-size:26px;line-height:2;color:var(--gold);text-rendering:optimizeLegibility;">${item.tib}</span>
+      </div>`;
+    });
+    html += '</div>';
+    missedEl.innerHTML = html;
+  } else { missedEl.innerHTML = ''; }
+
+  document.getElementById('btnAudio').classList.add('hidden');
+  showScreen('screenResults');
+}
+
+function backToLesson() {
+  showScreen('screenLesson');
+  renderHomeCards();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HOME + LESSON SCREENS
+// ═══════════════════════════════════════════════════════════
+
+function showHome() {
+  stopAudio();
+  currentLesson = null;
+  document.getElementById('btnBack').classList.add('hidden');
+  document.getElementById('btnAudio').classList.add('hidden');
+  document.getElementById('btnReviewHeader').classList.remove('hidden');
+  document.getElementById('headerLesson').textContent = '初级班 · 全部课程';
+  renderHomeCards();
+  showScreen('screenHome');
+}
+
+function renderHomeCards() {
+  const container = document.getElementById('lessonList');
+  container.innerHTML = '';
+  LESSONS.forEach(lesson => {
+    const prog = getLessonProgress(lesson.id);
+    const pct = prog.total > 0 ? Math.round(prog.mastered / prog.total * 100) : 0;
+    const card = document.createElement('div');
+    card.className = 'lesson-card';
+    card.onclick = () => openLesson(lesson.id);
+    card.innerHTML = `
+      <div class="lesson-card-num">${lesson.num.replace('第','').replace('课','')}<br>课</div>
+      <div class="lesson-card-body">
+        <div class="lesson-card-title">${lesson.title}</div>
+        <span class="lesson-card-tib">${lesson.tib}</span>
+        <div class="lesson-progress-bar">
+          <div class="lesson-progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="lesson-card-stats">${prog.mastered} / ${prog.total} 已掌握 · ${pct}%</div>
+      </div>
+      <div class="lesson-card-arrow">›</div>`;
+    container.appendChild(card);
+  });
+}
+
+function openLesson(lessonId) {
+  currentLesson = LESSONS.find(l => l.id === lessonId);
+  if (!currentLesson) return;
+  currentMode = 'vocab';
+  document.getElementById('btnBack').classList.remove('hidden');
+  document.getElementById('btnReviewHeader').classList.remove('hidden');
+  document.getElementById('headerLesson').textContent = currentLesson.num + ' · ' + currentLesson.title;
+  document.getElementById('lessonHeroTib').textContent = currentLesson.tib;
+  document.getElementById('lessonHeroCn').textContent = currentLesson.cn;
+  document.getElementById('vocabCount').textContent = currentLesson.vocab.length + ' 词';
+  document.getElementById('sentCount').textContent = currentLesson.sentences.length + ' 句';
+  // Reset mode selection
+  ['modeVocab','modeSent','modeMixed','modeReview','modeAll'].forEach(id => {
+    document.getElementById(id).classList.remove('selected');
+  });
+  document.getElementById('modeVocab').classList.add('selected');
+  setTimer(5);
+  showScreen('screenLesson');
+}
+
+function goBack() {
+  const active = document.querySelector('.screen.active');
+  if (!active) return;
+  const id = active.id;
+  if (id === 'screenLesson') showHome();
+  else if (id === 'screenSession') { clearTimer(); stopAudio(); showScreen('screenLesson'); }
+  else if (id === 'screenResults') backToLesson();
+  else if (id === 'screenReview') {
+    if (currentLesson) showScreen('screenLesson');
+    else showHome();
+  }
+  else showHome();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  REVIEW (错题本)
+// ═══════════════════════════════════════════════════════════
+
+function showReview() {
+  document.getElementById('btnBack').classList.remove('hidden');
+  document.getElementById('btnAudio').classList.add('hidden');
+  document.getElementById('headerLesson').textContent = '错题本';
+  const mem = loadProgress();
+  const content = document.getElementById('reviewContent');
+
+  let allMissed = [];
+  LESSONS.forEach(lesson => {
+    const items = [...lesson.vocab, ...lesson.sentences];
+    items.forEach(item => {
+      const p = mem[item.id];
+      if (p && p.miss > 0) {
+        allMissed.push({ ...item, _lesson: lesson.num + ' ' + lesson.title, _miss: p.miss, _got: p.got, _lastSeen: p.lastSeen });
+      }
+    });
+  });
+
+  if (allMissed.length === 0) {
+    content.innerHTML = `<div class="review-empty">
+      <div class="icon">🎉</div>
+      <div>还没有错题！</div>
+      <div style="font-size:13px;margin-top:6px;">练习后标红的词汇会出现在这里</div>
+    </div>`;
+    showScreen('screenReview');
+    return;
+  }
+
+  // Group by lesson
+  let html = '';
+  LESSONS.forEach(lesson => {
+    const items = allMissed.filter(i => i._lesson.startsWith(lesson.num));
+    if (items.length === 0) return;
+    html += `<div class="section-title">${lesson.num} · ${lesson.title} (${items.length})</div>`;
+    items.forEach(item => {
+      html += `<div class="review-item">
+        <div style="flex:1;">
+          <div class="review-item-cn">${item.cn}</div>
+          <div class="review-item-meta">${item._lesson} · 错 ${item._miss} 次 / 对 ${item._got || 0} 次</div>
+        </div>
+        <div class="review-item-tib">${item.tib}</div>
+        <div class="review-badge">×${item._miss}</div>
+      </div>`;
+    });
+  });
+
+  content.innerHTML = html;
+  showScreen('screenReview');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MODE & TIMER UI
+// ═══════════════════════════════════════════════════════════
+
+function selectMode(m) {
+  currentMode = m;
+  ['modeVocab','modeSent','modeMixed','modeReview','modeAll'].forEach(id => {
+    document.getElementById(id).classList.remove('selected');
+  });
+  const map = { vocab:'modeVocab', sentence:'modeSent', mixed:'modeMixed', review:'modeReview', all:'modeAll' };
+  if (map[m]) document.getElementById(map[m]).classList.add('selected');
+  if (m === 'sentence') setTimer(8); else setTimer(5);
+}
+
+function setTimer(s) {
+  timerSecs = s;
+  document.querySelectorAll('.timer-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === s + ' 秒');
+  });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUDIO
+// ═══════════════════════════════════════════════════════════
+
+function setupAudio(lesson) {
+  stopAudio();
+  // Build audio elements dynamically
+  const container = document.getElementById('audioElements');
+  container.innerHTML = '';
+  audioList = [];
+  audioIdx = 0;
+  lesson.audio.forEach((af, i) => {
+    const el = document.createElement('audio');
+    el.src = af.src;
+    el.preload = 'none';
+    container.appendChild(el);
+    audioList.push({ el, label: af.label });
+  });
+  document.getElementById('audioLabel').textContent = audioList[0] ? audioList[0].label : '课文录音';
+}
+
+function toggleAudio() {
+  const btn = document.getElementById('btnAudio');
+  const labelEl = document.getElementById('audioIcon');
+  const nameEl = document.getElementById('audioLabel');
+  if (!audioList.length) return;
+  const af = audioList[audioIdx];
+  if (audioPlaying && currentAudio === af.el) {
+    af.el.pause(); af.el.currentTime = 0;
+    audioPlaying = false; currentAudio = null;
+    btn.classList.remove('playing'); labelEl.textContent = '▶';
+  } else {
+    if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; }
+    currentAudio = af.el;
+    currentAudio.play().then(() => {
+      audioPlaying = true; btn.classList.add('playing'); labelEl.textContent = '⏸';
+      nameEl.textContent = af.label;
+      currentAudio.onended = () => {
+        audioPlaying = false; btn.classList.remove('playing'); labelEl.textContent = '▶';
+        audioIdx = (audioIdx + 1) % audioList.length;
+        nameEl.textContent = audioList[audioIdx].label + ' ▸';
+      };
+    }).catch(() => { nameEl.textContent = '音频未找到'; });
+  }
+}
+
+function stopAudio() {
+  if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; }
+  audioPlaying = false; currentAudio = null;
+  document.getElementById('btnAudio').classList.remove('playing');
+  document.getElementById('audioIcon').textContent = '▶';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+
+showHome();
+</script>
+</body>
+</html>
